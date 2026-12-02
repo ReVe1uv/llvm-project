@@ -358,6 +358,11 @@ unsigned FAddend::drillValueDownOneStep
   unsigned Opcode = I->getOpcode();
 
   if (Opcode == Instruction::FAdd || Opcode == Instruction::FSub) {
+    // Splitting this into addends and recombining them reassociates it, so
+    // 'reassoc' is required here too, not just on the root.
+    if (!I->hasAllowReassoc())
+      return 0;
+
     ConstantFP *C0, *C1;
     Value *Opnd0 = I->getOperand(0);
     Value *Opnd1 = I->getOperand(1);

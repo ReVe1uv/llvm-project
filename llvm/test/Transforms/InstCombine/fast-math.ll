@@ -80,8 +80,8 @@ define float @fold4(float %f1, float %f2) {
 ; CHECK-NEXT:    [[ADD:%.*]] = fsub fast float 9.000000e+00, [[TMP1]]
 ; CHECK-NEXT:    ret float [[ADD]]
 ;
-  %sub = fsub float 4.000000e+00, %f1
-  %sub1 = fsub float 5.000000e+00, %f2
+  %sub = fsub reassoc float 4.000000e+00, %f1
+  %sub1 = fsub reassoc float 5.000000e+00, %f2
   %add = fadd fast float %sub, %sub1
   ret float %add
 }
@@ -93,8 +93,8 @@ define float @fold4_reassoc_nsz(float %f1, float %f2) {
 ; CHECK-NEXT:    [[ADD:%.*]] = fsub reassoc nsz float 9.000000e+00, [[TMP1]]
 ; CHECK-NEXT:    ret float [[ADD]]
 ;
-  %sub = fsub float 4.000000e+00, %f1
-  %sub1 = fsub float 5.000000e+00, %f2
+  %sub = fsub reassoc float 4.000000e+00, %f1
+  %sub1 = fsub reassoc float 5.000000e+00, %f2
   %add = fadd reassoc nsz float %sub, %sub1
   ret float %add
 }
@@ -102,14 +102,30 @@ define float @fold4_reassoc_nsz(float %f1, float %f2) {
 ; TODO: This doesn't require 'nsz'.  It should fold to (9.0 - (f1 + f2)).
 define float @fold4_reassoc(float %f1, float %f2) {
 ; CHECK-LABEL: @fold4_reassoc(
-; CHECK-NEXT:    [[SUB:%.*]] = fsub float 4.000000e+00, [[F1:%.*]]
-; CHECK-NEXT:    [[SUB1:%.*]] = fsub float 5.000000e+00, [[F2:%.*]]
+; CHECK-NEXT:    [[SUB:%.*]] = fsub reassoc float 4.000000e+00, [[F1:%.*]]
+; CHECK-NEXT:    [[SUB1:%.*]] = fsub reassoc float 5.000000e+00, [[F2:%.*]]
 ; CHECK-NEXT:    [[ADD:%.*]] = fadd reassoc float [[SUB]], [[SUB1]]
 ; CHECK-NEXT:    ret float [[ADD]]
 ;
-  %sub = fsub float 4.000000e+00, %f1
-  %sub1 = fsub float 5.000000e+00, %f2
+  %sub = fsub reassoc float 4.000000e+00, %f1
+  %sub1 = fsub reassoc float 5.000000e+00, %f2
   %add = fadd reassoc float %sub, %sub1
+  ret float %add
+}
+
+; Negative test - 'reassoc' on the add alone is not enough: the subtracts are
+; part of the reassociated expression, so they need it too.
+
+define float @fold4_no_reassoc_on_sub(float %f1, float %f2) {
+; CHECK-LABEL: @fold4_no_reassoc_on_sub(
+; CHECK-NEXT:    [[SUB:%.*]] = fsub nsz float 4.000000e+00, [[F1:%.*]]
+; CHECK-NEXT:    [[SUB1:%.*]] = fsub nsz float 5.000000e+00, [[F2:%.*]]
+; CHECK-NEXT:    [[ADD:%.*]] = fadd reassoc nsz float [[SUB]], [[SUB1]]
+; CHECK-NEXT:    ret float [[ADD]]
+;
+  %sub = fsub nsz float 4.000000e+00, %f1
+  %sub1 = fsub nsz float 5.000000e+00, %f2
+  %add = fadd reassoc nsz float %sub, %sub1
   ret float %add
 }
 
